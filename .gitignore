@@ -1,0 +1,6 @@
+# עותק כפול של התיקייה (27MB)
+*.zip
+__pycache__/
+*.pyc
+desktop.ini
+~$*
