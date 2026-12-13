@@ -348,7 +348,7 @@ def huffman_lengths(dist, verbose=True):
         step += 1
         if verbose:
             print(f"{step:>2}. merge {''.join(g1)}({show(p1)}) + {''.join(g2)}({show(p2)}) = {show(p1 + p2)}"
-                  f"    remaining: {sorted([show(x[0]) for x in heap] + [show(p1 + p2)], key=lambda t: -float(Fraction(t.split(' ')[0])))}")
+                  f"    remaining: {[show(v) for v in sorted([x[0] for x in heap] + [p1 + p2], reverse=True)]}")
         heapq.heappush(heap, (p1 + p2, next(cnt), g1 + g2))
     return depth
 
@@ -363,7 +363,9 @@ def canonical_from_lengths(ls, symbols=None):
     first = [0] * (maxl + 2)
     first[maxl] = 0
     for l in range(maxl - 1, 0, -1):
-        first[l] = (first[l + 1] + num[l + 1]) // 2  # (assignment 3: always even)
+        # lecture: /2 (assignment 3: even for Huffman lengths). If K<1 the sum can be odd;
+        # rounding up keeps the code prefix-free.
+        first[l] = (first[l + 1] + num[l + 1] + 1) // 2
     nxt = first[:]
     codes = []
     for l in ls:
@@ -379,6 +381,9 @@ def print_canonical(ls, syms):
     print("num[l]     :", "  ".join(f"{num[l]:>2}" for l in range(1, maxl + 1)))
     print("firstcode[l]:", " ".join(f"{first[l]:>2}" for l in range(1, maxl + 1)),
           "  (firstcode[maxlen]=0, firstcode[l]=(firstcode[l+1]+num[l+1])/2)")
+    odd = [l for l in range(1, maxl) if (first[l + 1] + num[l + 1]) % 2]
+    if odd:
+        print(f"note: firstcode[l+1]+num[l+1] is odd for l={odd} (K<1, not Huffman lengths); rounded up so the code stays prefix-free")
     print()
     print(table([[s, l, c, int(c, 2)] for s, l, c in zip(syms, ls, codes)], ["s", "l", "codeword", "value"]))
     print("\nsymbol[l, j] table (j = codeword - firstcode[l]):")
@@ -391,6 +396,9 @@ def print_canonical(ls, syms):
 
 def cmd_huffman(a):
     dist = parse_dist(a.dist)
+    tot = sum(p for _, p in dist)
+    if tot != 1:  # integer counts -> probabilities
+        dist = [(s, p / tot) for s, p in dist]
     depth = huffman_lengths(dist)
     syms = [s for s, _ in dist]
     ls = [depth[s] for s in syms]
