@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huffman דינמי צעד אחר צעד</title>
+<meta name="claude:search" content="הדמיה אינטראקטיבית של Huffman דינמי (אלגוריתם העדכון FGK) צעד אחר צעד. בוחרים מחרוזת מעל A עד D ועוברים קדימה ואחורה: רואים את העץ עם המספור והמשקלים, את הקוד שנשלח, את פיצול NYT ואת כל החלפה מונפשת. שורת המספור מתחת לעץ מראה את תכונת האחים ואת הצומת בעל המספר הגבוה ביותר באותו משקל.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e9eef0);--mute:light-dark(#5b636b,#93a1a7);--rule:light-dark(#d9dde0,#2a3538);--teal:light-dark(#0b5d63,#4fb9bf);--tealbg:light-dark(#e3f1f1,#123236);--red:light-dark(#b3261e,#ff7b72);--redbg:light-dark(#fbe9e7,#3a1a18);--panel:light-dark(#f4f6f7,#141e21);--leaf:light-dark(#ffffff,#0f191c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Assistant,Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer{padding-inline:max(4vw,16px);max-width:1240px;margin-inline:auto}
+header{padding-top:22px;padding-bottom:8px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(28px,4vw,42px)/1.05 'Frank Ruhl Libre',Georgia,serif;margin:0}
+header p{margin:4px 0 0;color:var(--mute)}
+.pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,input{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+input{width:9em;direction:ltr;text-align:center;font-family:Inter,monospace;letter-spacing:.08em;cursor:text}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;padding-bottom:20px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{border-top:3px solid var(--ink);padding-top:10px}
+svg#tree{width:100%;height:clamp(300px,52vh,480px);display:block;direction:ltr}
+.side{border-top:3px solid var(--ink);padding-top:10px;display:flex;flex-direction:column;gap:14px}
+.stepno{color:var(--mute);font-size:14px}
+h2{font:700 24px/1.15 'Frank Ruhl Libre',Georgia,serif;margin:2px 0 6px}
+.say{font-size:17px}
+.say b{color:var(--teal)}
+.say .x{color:var(--red);font-weight:700}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.nav button{flex:1 1 90px}
+.prog{height:6px;background:var(--rule);border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--teal);transition:width .3s}
+.box{background:var(--panel);border-radius:10px;padding:12px 14px}
+.box h3{margin:0 0 6px;font-size:15px;color:var(--mute);font-weight:600}
+.bits{direction:ltr;font-family:Inter,monospace;font-size:18px;display:flex;flex-wrap:wrap;gap:6px}
+.bits span{padding:2px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--rule)}
+.bits span.now{border-color:var(--teal);background:var(--tealbg);font-weight:600}
+.bits small{color:var(--mute);font-size:13px;margin-inline-start:4px}
+.strip{direction:ltr;display:flex;flex-wrap:wrap;gap:10px 6px;align-items:flex-end}
+.pair{display:flex;gap:3px;padding:0 3px 4px;border-bottom:2px solid var(--rule)}
+.cell{width:46px;text-align:center;border:1px solid var(--rule);border-radius:7px;background:var(--bg);padding:3px 0;font-family:Inter,sans-serif}
+.cell .n{font-size:13px;color:var(--mute)}
+.cell .w{font-size:19px;font-weight:600}
+.cell .s{font-size:13px;min-height:1.2em}
+.cell.q{border:2px solid var(--teal);background:var(--tealbg)}
+.cell.c{border:2px dashed var(--red)}
+.cell.t{border:2px solid var(--red);background:var(--redbg)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-inline-end:5px}
+footer{color:var(--mute);font-size:14px;padding-bottom:28px}
+kbd{font-family:Inter,monospace;border:1px solid var(--rule);border-radius:4px;padding:0 5px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Huffman דינמי, צעד אחר צעד</h1>
+    <p>אלגוריתם העדכון של שקף 9 (FGK). הסימן החדש משמאל, NYT מימין. המספור עולה מלמטה למעלה, ובכל רמה מימין לשמאל.</p>
+  </div>
+  <div class="pick" id="pick">
+    <button data-s="ABBCCC" class="on">ABBCCC (הדוגמה הפתורה)</button>
+    <button data-s="ABCD">ABCD (שקף 8)</button>
+    <input id="own" maxlength="12" placeholder="A–D" aria-label="מחרוזת משלך, אותיות A עד D">
+    <button id="go">הרצה</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage">
+    <svg id="tree" role="img" aria-label="עץ Huffman דינמי בצעד הנוכחי"></svg>
+    <div class="legend">
+      <span><i style="background:var(--tealbg);border:2px solid var(--teal)"></i>q, הצומת שמטפלים בו</span>
+      <span><i style="border:2px dashed var(--red)"></i>באותו משקל (מועמדים)</span>
+      <span><i style="background:var(--redbg);border:2px solid var(--red)"></i>המספר הגבוה ביותר: מחליפים איתו</span>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div>
+      <div class="stepno" id="stepno"></div>
+      <h2 id="ttl"></h2>
+      <div class="say" id="say"></div>
+    </div>
+    <div class="prog"><i id="bar"></i></div>
+    <div class="nav">
+      <button id="prev">→ הקודם</button>
+      <button id="play">הפעלה</button>
+      <button id="next">הבא ←</button>
+    </div>
+    <div class="box">
+      <h3>מה נשלח עד עכשיו</h3>
+      <div class="bits" id="bits"></div>
+    </div>
+    <div class="box">
+      <h3>הצמתים לפי המספר (כל זוג מסומן = אחים, המשקלים לא יורדים)</h3>
+      <div class="strip" id="strip"></div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  קוד קבוע לסימן חדש: <span dir="ltr">A=00 B=01 C=10 D=11</span>, כמו במבחן 2026. מקשים: <kbd>←</kbd> הבא, <kbd>→</kbd> הקודם. אפשר להקליד מחרוזת משלך, אבל את התרגיל CAACBB כדאי לפתור קודם לבד.
+</footer>
+
+<script id="logic">
+function fgk(seq){
+  const RAW={A:'00',B:'01',C:'10',D:'11'};
+  let uid=0;
+  const mk=(sym,w)=>({id:uid++,sym,w,p:null,l:null,r:null});
+  let root=mk('NYT',0),nyt=root;
+  const leaf={},frames=[],bits=[];
+  const isLeaf=n=>!n.l;
+  function order(){
+    const b=[root];
+    for(let i=0;i<b.length;i++){if(b[i].l)b.push(b[i].l,b[i].r)}
+    b.forEach((n,i)=>n.num=b.length-i);
+    return b;
+  }
+  function path(n){let s='';while(n.p){s=(n.p.l===n?'0':'1')+s;n=n.p}return s}
+  function pathIds(n){const a=[n.id];while(n.p){n=n.p;a.push(n.id)}return a}
+  function anc(x,q){for(let p=q.p;p;p=p.p)if(p===x)return true;return false}
+  function nm(n){return n.sym===null?'פנימי':n.sym}
+  function lbl(n){return '#'+n.num+' ('+nm(n)+', '+n.w+')'}
+  function snap(){
+    const all=order();let k=0;
+    const out=[];
+    (function walk(n,d){
+      if(n.l){walk(n.l,d+1);walk(n.r,d+1);n.x=(n.l.x+n.r.x)/2}else n.x=k++;
+      out.push({id:n.id,sym:n.sym,w:n.w,num:n.num,d,x:n.x,l:n.l&&n.l.id,r:n.r&&n.r.id});
+    })(root,0);
+    return {nodes:out,leaves:k,n:all.length};
+  }
+  function push(t,c,title,say,hl){frames.push({t,c,title,say,hl:hl||{},snap:snap(),bits:bits.map(b=>({...b}))})}
+  function swap(a,b){
+    const pa=a.p,pb=b.p;
+    if(pa===pb){const t=pa.l;pa.l=pa.r;pa.r=t;return}
+    if(pa.l===a)pa.l=b;else pa.r=b;
+    if(pb.l===b)pb.l=a;else pb.r=a;
+    a.p=pb;b.p=pa;
+  }
+  push(-1,'','מתחילים','העץ הוא רק <b>NYT</b> (Not Yet Transmitted), עלה במשקל 0 שמייצג את כל הסימנים שעוד לא הופיעו. הוא תמיד צומת #1.',{});
+  for(let t=0;t<seq.length;t++){
+    const c=seq[t],known=leaf[c];order();
+    if(known){
+      const code=path(known);bits.push({c,s:code,t});
+      push(t,c,'שולחים את הקוד של '+c,c+' כבר בעץ. שולחים את המסלול מהשורש לעלה שלו: <b dir="ltr">'+code+'</b>. רק <b>אחרי</b> השליחה מעדכנים את העץ.',{path:pathIds(known),q:known.id});
+    }else{
+      const code=path(nyt);bits.push({c,s:(code?code+' ':'')+RAW[c],t});
+      const first=code===''?'העץ הוא רק NYT, ולכן הקוד שלו ריק. שולחים רק את הקוד הקבוע <b dir="ltr">'+RAW[c]+'</b>.':'שולחים את הקוד של NYT, <b dir="ltr">'+code+'</b>, ואחריו את הקוד הקבוע של '+c+', <b dir="ltr">'+RAW[c]+'</b>.';
+      push(t,c,c+' חדש: שולחים NYT וקוד קבוע',c+' עוד לא הופיע. '+first,{path:pathIds(nyt),q:nyt.id});
+    }
+    let q=known||nyt;
+    if(q===nyt){
+      const nl=mk(c,0),nn=mk('NYT',0);
+      nyt.sym=null;nyt.l=nl;nyt.r=nn;nl.p=nyt;nn.p=nyt;leaf[c]=nl;nyt=nn;q=nl;order();
+      push(t,c,'פיצול NYT','NYT הישן הופך לצומת פנימי (#3). <b>משמאל</b> עלה חדש ל-'+c+' (#2), <b>מימין</b> NYT חדש (#1). כל המספרים הקיימים זזו ב-2. עכשיו q הוא העלה החדש.',{q:q.id,fresh:[nl.id,nn.id]});
+    }
+    if(q.p&&(q.p.l===nyt||q.p.r===nyt)){
+      const all=order(),w=q.w;
+      const cands=all.filter(n=>isLeaf(n)&&n.sym!=='NYT'&&n.w===w);
+      const tg=cands.reduce((a,b)=>b.num>a.num?b:a);
+      const why=' (גם ההורה של q שוקל '+w+', כי האח שלו הוא NYT במשקל 0. בגלל זה כאן מחפשים רק <b>עלים</b>: אי אפשר להחליף צומת עם ההורה שלו.)';
+      if(tg===q){
+        push(t,c,'q אח של NYT: אין החלפה','q = '+lbl(q)+' הוא אח של NYT. מחפשים את <b>העלה</b> בעל המספר הגבוה ביותר במשקל '+w+'. זה q עצמו, ולכן אין החלפה.'+(cands.length>1||w>0?why:''),{q:q.id,cand:cands.map(n=>n.id),tg:q.id});
+      }else{
+        push(t,c,'q אח של NYT: מחפשים עלה','q = '+lbl(q)+' הוא אח של NYT. <b>העלה</b> בעל המספר הגבוה ביותר במשקל '+w+' הוא <span class="x">'+lbl(tg)+'</span>, ולכן מחליפים ביניהם.'+why,{q:q.id,cand:cands.map(n=>n.id),tg:tg.id});
+        swap(q,tg);order();
+        push(t,c,'החלפה',''+c+' עבר למקום #'+q.num+' ו-'+nm(tg)+' עבר למקום #'+tg.num+'. <b>המספרים שייכים למקומות</b>, לא לצמתים.',{q:q.id,tg:tg.id});
+      }
+      q.w++;const p=q.p;order();
+      push(t,c,'מגדילים ועולים','המשקל של '+nm(q)+' עולה ל-'+q.w+'. עולים להורה שלו, '+lbl(p)+'.',{q:q.id,up:p.id});
+      q=p;
+    }
+    while(q!==root){
+      const all=order(),w=q.w;
+      const cands=all.filter(n=>n.w===w&&!anc(n,q));
+      const tg=cands.reduce((a,b)=>b.num>a.num?b:a);
+      if(tg===q){
+        push(t,c,'אין החלפה','q = '+lbl(q)+'. מחפשים את הצומת בעל המספר הגבוה ביותר במשקל '+w+'. זה q עצמו, ולכן אחרי ההגדלה ל-'+(w+1)+' הסדר הלא יורד נשמר. אין החלפה.',{q:q.id,cand:cands.map(n=>n.id),tg:q.id});
+      }else{
+        push(t,c,'מחליפים עם הגבוה ביותר במשקל '+w,'q = '+lbl(q)+'. הצומת בעל המספר הגבוה ביותר במשקל '+w+' הוא <span class="x">'+lbl(tg)+'</span>. אם נגדיל את q במקום שלו, צומת עם מספר גבוה יותר יישאר במשקל קטן יותר, והסדר יישבר. לכן קודם מחליפים'+(isLeaf(q)?'':' (<b>עם כל תת-העץ</b> של q)')+'.',{q:q.id,cand:cands.map(n=>n.id),tg:tg.id});
+        swap(q,tg);order();
+        push(t,c,'החלפה','q עבר למקום #'+q.num+' ו-'+nm(tg)+' עבר למקום #'+tg.num+'. עכשיו q יושב בראש הבלוק של משקל '+w+', ומותר לו לגדול.',{q:q.id,tg:tg.id});
+      }
+      q.w++;const p=q.p;order();
+      push(t,c,'מגדילים ועולים','המשקל של q ('+lbl(q)+') עולה ל-'+q.w+'. עולים להורה <b>במקום החדש</b>: '+lbl(p)+'.',{q:q.id,up:p.id});
+      q=p;
+    }
+    root.w++;order();
+    push(t,c,'מגדילים את השורש','השורש עולה ל-'+root.w+'. סיימנו את '+c+' (סימן '+(t+1)+' מתוך '+seq.length+').',{q:root.id,done:true});
+  }
+  const total=bits.reduce((a,b)=>a+b.s.replace(/ /g,'').length,0);
+  push(seq.length,'','סוף',' נשלחו <b>'+total+'</b> סיביות. קוד באורך קבוע היה שולח '+(2*seq.length)+'. על טקסט קצר הדינמי משלם על הקודים הקבועים ועל NYT; על טקסט ארוך המחיר הזה זניח.',{});
+  return frames;
+}
+</script>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const svg=$('tree');
+let seq='ABBCCC',F=fgk(seq),i=0,shown=null,anim=0,timer=0;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function layout(s){
+  const W=svg.clientWidth||600,H=svg.clientHeight||400,depth=Math.max(...s.nodes.map(n=>n.d));
+  const mx=36,my=34,stepY=Math.min(90,(H-2*my)/Math.max(depth,1));
+  const sx=s.leaves>1?(W-mx-58)/(s.leaves-1):0;
+  const pos={};
+  s.nodes.forEach(n=>pos[n.id]={x:s.leaves>1?mx+n.x*sx:W/2,y:my+n.d*stepY});
+  return pos;
+}
+function draw(f,pos){
+  const s=f.snap,h=f.hl,by={};s.nodes.forEach(n=>by[n.id]=n);
+  const path=new Set(h.path||[]),cand=new Set(h.cand||[]),fresh=new Set(h.fresh||[]);
+  const T=css('--teal'),R=css('--red'),I=css('--ink'),M=css('--mute'),RU=css('--rule'),LF=css('--leaf'),TB=css('--tealbg'),RB=css('--redbg'),BG=css('--bg');
+  let e='',v='';
+  s.nodes.forEach(n=>{
+    if(!n.l)return;
+    [[n.l,'0'],[n.r,'1']].forEach(([c,b])=>{
+      const a=pos[n.id],z=pos[c],on=path.has(n.id)&&path.has(c);
+      e+=`<line x1="${a.x}" y1="${a.y}" x2="${z.x}" y2="${z.y}" stroke="${on?T:RU}" stroke-width="${on?4:2}"/>`;
+      const mxp=(a.x+z.x)/2+(b==='0'?-10:10),myp=(a.y+z.y)/2-4;
+      e+=`<text x="${mxp}" y="${myp}" text-anchor="middle" font-size="14" fill="${on?T:M}" font-weight="${on?700:400}">${b}</text>`;
+    });
+  });
+  s.nodes.forEach(n=>{
+    const p=pos[n.id],isQ=h.q===n.id,isT=h.tg===n.id&&h.tg!==h.q,isC=cand.has(n.id),leaf=!n.l,nyt=n.sym==='NYT';
+    let stroke=I,fill=leaf?LF:BG,dash='',sw=1.6;
+    if(nyt){stroke=M;dash='4 3'}
+    if(isC){stroke=R;dash='5 3';sw=2.4}
+    if(isT){stroke=R;fill=RB;dash='';sw=3}
+    if(isQ){stroke=T;fill=TB;dash='';sw=3.4}
+    if(fresh.has(n.id)&&!isQ){stroke=T;sw=2.4}
+    const shape=leaf?`<rect x="${p.x-24}" y="${p.y-20}" width="48" height="40" rx="8"`:`<circle cx="${p.x}" cy="${p.y}" r="21"`;
+    v+=`${shape} fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash?`stroke-dasharray="${dash}"`:''}/>`;
+    if(leaf){
+      v+=`<text x="${p.x}" y="${p.y-3}" text-anchor="middle" font-size="${nyt?12:16}" font-weight="700" fill="${nyt?M:I}">${nyt?'NYT':n.sym}</text>`;
+      v+=`<text x="${p.x}" y="${p.y+14}" text-anchor="middle" font-size="13" fill="${I}">${n.w}</text>`;
+    }else v+=`<text x="${p.x}" y="${p.y+6}" text-anchor="middle" font-size="16" font-weight="600" fill="${I}">${n.w}</text>`;
+    v+=`<text x="${p.x+(leaf?28:25)}" y="${p.y-14}" font-size="13" font-weight="600" fill="${isQ?T:isT?R:M}">#${n.num}</text>`;
+    if(isQ)v+=`<text x="${p.x}" y="${p.y+(leaf?36:38)}" text-anchor="middle" font-size="13" font-weight="700" fill="${T}">q</text>`;
+  });
+  svg.innerHTML=e+v;
+}
+function tween(from,to,f){
+  cancelAnimationFrame(anim);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!from||reduce){draw(f,to);return}
+  const t0=performance.now(),D=550;
+  const step=now=>{
+    const k=Math.min(1,(now-t0)/D),e=k<.5?2*k*k:1-((-2*k+2)**2)/2,pos={};
+    for(const id in to){const a=from[id]||to[id],b=to[id];pos[id]={x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e}}
+    draw(f,pos);if(k<1)anim=requestAnimationFrame(step);
+  };
+  anim=requestAnimationFrame(step);
+}
+function side(f){
+  $('stepno').textContent=f.t<0?'התחלה':f.t>=seq.length?'סוף':'סימן '+(f.t+1)+' מתוך '+seq.length+': '+f.c+'   ·   מסך '+(i+1)+' מתוך '+F.length;
+  $('ttl').textContent=f.title;
+  $('say').innerHTML=f.say;
+  $('bar').style.width=(100*i/(F.length-1))+'%';
+  $('bits').innerHTML=f.bits.length?f.bits.map(b=>`<span class="${b.t===f.t?'now':''}">${b.s}<small>${b.c}</small></span>`).join(''):'<span style="opacity:.6">עוד לא נשלח כלום</span>';
+  const ns=[...f.snap.nodes].sort((a,b)=>a.num-b.num),h=f.hl,cand=new Set(h.cand||[]);
+  const cell=n=>`<div class="cell ${h.q===n.id?'q':h.tg===n.id?'t':cand.has(n.id)?'c':''}"><div class="n">#${n.num}</div><div class="w">${n.w}</div><div class="s">${n.l?'':n.sym}</div></div>`;
+  let out='';
+  for(let k=0;k<ns.length;k+=2)out+=k+1<ns.length?`<div class="pair">${cell(ns[k])}${cell(ns[k+1])}</div>`:`<div class="pair" style="border-color:transparent">${cell(ns[k])}</div>`;
+  $('strip').innerHTML=out;
+  $('prev').disabled=i===0;$('next').disabled=i===F.length-1;
+}
+function show(){
+  const f=F[i],to=layout(f.snap);
+  tween(shown,to,f);shown=to;side(f);
+  window.claude?.hot?.snapshot?.(()=>({seq,i}));
+}
+function go(d){i=Math.max(0,Math.min(F.length-1,i+d));show()}
+function load(s,at){
+  seq=s;F=fgk(s);i=Math.min(at||0,F.length-1);shown=null;
+  document.querySelectorAll('#pick button[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+  stop();show();
+}
+function stop(){clearInterval(timer);timer=0;$('play').textContent='הפעלה'}
+$('next').onclick=()=>{stop();go(1)};
+$('prev').onclick=()=>{stop();go(-1)};
+$('play').onclick=()=>{
+  if(timer){stop();return}
+  if(i===F.length-1)i=0;
+  $('play').textContent='עצירה';
+  timer=setInterval(()=>{if(i>=F.length-1)stop();else go(1)},1900);
+};
+document.querySelectorAll('#pick button[data-s]').forEach(b=>b.onclick=()=>load(b.dataset.s));
+const own=()=>{const s=$('own').value.toUpperCase().replace(/[^A-D]/g,'');if(s)load(s)};
+$('go').onclick=own;
+$('own').addEventListener('keydown',e=>{if(e.key==='Enter')own()});
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowLeft'){stop();go(1)}else if(e.key==='ArrowRight'){stop();go(-1)}
+});
+const ro=new ResizeObserver(()=>{shown=null;show()});
+const start=d=>{if(d&&d.seq&&/^[A-D]{1,12}$/.test(d.seq))load(d.seq,d.i|0);else show();ro.observe(svg)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
